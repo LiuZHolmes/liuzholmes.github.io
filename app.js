@@ -45,10 +45,12 @@
       return;
     }
     var lines = [
-      '<span class="dim">&gt; establishing secure tunnel to ctOS...</span>',
+      '<span class="dim">&gt; root@dedsec:~# ./boot --node 0x7f</span>',
+      '&gt; knocking on ctOS backdoor... <span class="ok">[OPEN]</span>',
       '&gt; routing through 7 anonymous nodes... <span class="ok">[OK]</span>',
       '&gt; bypassing firewall... <span class="ok">[BYPASSED]</span>',
       '&gt; decrypting leaked archives... <span class="ok">4 FILES FOUND</span>',
+      '<span class="hi">&gt; WAKE UP... FOLLOW THE WHITE RABBIT.</span>',
       '<span class="hi">&gt; ACCESS GRANTED — WELCOME, OPERATOR.</span>'
     ];
     var lineEls = $('#bootLines');
@@ -86,60 +88,77 @@
   }
 
   /* ------------------------------------------------------------------------
-     Hex data rain
+     Matrix digital rain
      ------------------------------------------------------------------------ */
   function initRain() {
     if (reducedMotion) return;
     var canvas = $('#rain');
     if (!canvas || !canvas.getContext) return;
     var ctx = canvas.getContext('2d');
-    var chars = '01ABCDEF#$%&<>/\\{}[]=+*01ABCDEF';
+    var chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF<>{}[]=+*/#$%&';
     var fs = 14;
-    var cw = 18;
-    var ch = 20;
+    var cw = 17;
+    var ch = 19;
     var w = 0;
     var h = 0;
     var cols = 0;
     var drops = [];
     var last = 0;
 
+    function newDrop(initial) {
+      return {
+        row: initial ? Math.floor(Math.random() * (h / ch)) : -Math.floor(Math.random() * 8),
+        speed: 0.28 + Math.random() * 0.8,
+        acc: 0,
+        trailLen: 6 + Math.floor(Math.random() * 16),
+        trail: [],
+        bright: Math.random() < 0.12
+      };
+    }
+
     function resize() {
       w = canvas.width = Math.max(1, window.innerWidth);
       h = canvas.height = Math.max(1, window.innerHeight);
       cols = Math.ceil(w / cw);
       drops = [];
-      for (var i = 0; i < cols; i++) {
-        drops.push({
-          y: Math.random() * (h / ch),
-          speed: 0.25 + Math.random() * 0.9,
-          glyph: chars[Math.floor(Math.random() * chars.length)]
-        });
-      }
-      ctx.font = fs + 'px "JetBrains Mono", ui-monospace, monospace';
+      for (var i = 0; i < cols; i++) drops.push(newDrop(true));
+      ctx.font = fs + 'px "JetBrains Mono", "Menlo", monospace';
       ctx.textBaseline = 'top';
     }
 
     function draw(ts) {
       window.requestAnimationFrame(draw);
-      if (document.hidden || ts - last < 70) return;
+      if (document.hidden || ts - last < 55) return;
       last = ts;
-      ctx.fillStyle = 'rgba(5, 5, 5, 0.16)';
+      ctx.fillStyle = 'rgba(1, 4, 2, 0.13)';
       ctx.fillRect(0, 0, w, h);
       for (var i = 0; i < cols; i++) {
         var d = drops[i];
         if (!d) continue;
-        if (Math.random() < 0.08) d.glyph = chars[Math.floor(Math.random() * chars.length)];
+        d.acc += d.speed * 0.55;
+        if (d.acc >= 1) {
+          d.acc -= 1;
+          d.row += 1;
+          d.trail.unshift(chars[Math.floor(Math.random() * chars.length)]);
+          if (d.trail.length > d.trailLen) d.trail.pop();
+          if (d.row * ch > h + d.trailLen * ch) {
+            drops[i] = newDrop(false);
+            continue;
+          }
+        }
         var x = i * cw + 2;
-        var y = Math.floor(d.y) * ch;
-        var roll = Math.random();
-        ctx.fillStyle = roll < 0.1
-          ? 'rgba(34, 230, 255, 0.55)'
-          : (roll < 0.55 ? 'rgba(255, 43, 43, 0.55)' : 'rgba(242, 240, 234, 0.34)');
-        ctx.fillText(d.glyph, x, y);
-        d.y += d.speed;
-        if (y > h + ch) {
-          d.y = -Math.random() * 6;
-          d.speed = 0.25 + Math.random() * 0.9;
+        for (var k = 0; k < d.trail.length; k++) {
+          var r = d.row - k;
+          if (r < 0) continue;
+          var y = r * ch;
+          if (y > h + ch) continue;
+          if (k === 0) {
+            ctx.fillStyle = d.bright ? 'rgba(225, 255, 238, 0.95)' : 'rgba(190, 255, 215, 0.9)';
+          } else {
+            var fade = 1 - k / d.trailLen;
+            ctx.fillStyle = 'rgba(0, 255, 65, ' + (fade * (d.bright ? 0.8 : 0.58)).toFixed(3) + ')';
+          }
+          ctx.fillText(d.trail[k], x, y);
         }
       }
     }
@@ -534,6 +553,31 @@
     });
   }
 
+  var SKULL_ART = [
+    '                 ###############',
+    '            #########################',
+    '          #############################',
+    '         ###############################',
+    '        #################################',
+    '       ###################################',
+    '       ######### ############### #########',
+    '       #######    #############    #######',
+    '       #####       ###########       #####',
+    '       ###          #########          ###',
+    '       ####       #############       ####',
+    '       #####   ###################   #####',
+    '       ################# #################',
+    '        ################ ################',
+    '         ##############   ##############',
+    '          ############     ############',
+    '            #########################',
+    '               #### #### #### ####',
+    '               #### #### #### ####',
+    '               #### #### #### ####',
+    '                 ## #### #### ##',
+    '                  # #### #### #'
+  ].join('\n');
+
   /* ------------------------------------------------------------------------
      Interactive terminal
      ------------------------------------------------------------------------ */
@@ -559,7 +603,7 @@
     div.className = 't-line t-cmd';
     var p = document.createElement('span');
     p.className = 'p';
-    p.textContent = 'guest@dedsec:~$';
+    p.textContent = 'root@dedsec:~#';
     div.appendChild(p);
     div.appendChild(document.createTextNode(' ' + cmd));
     termBody.appendChild(div);
@@ -602,6 +646,7 @@
       termOut('  open <n>      解密并打开第 n 份档案');
       termOut('  whoami        查看当前身份');
       termOut('  date          显示当前时间');
+      termOut('  ascii         打印 DEDSEC 字符画');
       termOut('  github        打开 GitHub 主页');
       termOut('  forum         前往「怪盗论坛」节点');
       termOut('  sudo hack     试试看就知道');
@@ -646,9 +691,14 @@
       termOut('> scanning ctOS nodes... 9,482 online', 't-dim');
       termOut('> bypassing firewall... [BYPASSED]', 't-ok');
       termOut('> 骗你的，这里只有 4 篇正经的技术笔记。', 't-hi');
+    } else if (cmd === 'ascii' || cmd === 'skull' || cmd === 'banner') {
+      var art = SKULL_ART.split('\n');
+      for (var ai = 0; ai < art.length; ai++) termLine(esc(art[ai]), 't-ascii');
+      termOut('> DEDSEC // WE ARE THE VOICE OF THE PEOPLE', 't-hi');
     } else if (cmd === 'secret' || cmd === 'easteregg') {
+      termOut('> Wake up... The Matrix has you. Follow the white rabbit.', 't-ok');
       termOut('> The best way to predict the future is to hack it.', 't-ok');
-      termOut('> 保持好奇，保持怀疑。 ★', 't-hi');
+      termOut('> 保持好奇，保持怀疑。 POWER TO THE PEOPLE.', 't-hi');
     } else if (cmd === 'clear' || cmd === 'cls') {
       termBody.innerHTML = '';
     } else if (cmd === 'echo') {
@@ -665,8 +715,8 @@
 
   function initTerminal() {
     if (!termBody || !termForm || !termInput) return;
-    termOut('DEDSEC SECURE SHELL v2.6.1 — node_0x7f', 't-hi');
-    termOut('> 连接已加密 · 输入 help 查看可用指令', 't-dim');
+    termOut('root@dedsec:~# ./shell --encrypted --node 0x7f', 't-hi');
+    termOut('> 连接已加密 · 输入 help 查看可用指令 · 试试 ascii', 't-dim');
     termOut('');
 
     termForm.addEventListener('submit', function (event) {
@@ -677,7 +727,11 @@
     });
 
     termInput.addEventListener('keydown', function (event) {
-      if (event.key === 'ArrowUp') {
+      if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault();
+        if (termForm.requestSubmit) termForm.requestSubmit();
+        else termForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      } else if (event.key === 'ArrowUp') {
         if (historyPos > 0) {
           historyPos -= 1;
           termInput.value = cmdHistory[historyPos] || '';
